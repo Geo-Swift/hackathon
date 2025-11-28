@@ -1,0 +1,415 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "622a17c7-b398-4f4c-9ff8-596cf5d4374e",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        3008,
+        592
+      ],
+      "id": "701e30b2-85c8-445f-870f-658df97faa1e",
+      "name": "Webhook",
+      "webhookId": "622a17c7-b398-4f4c-9ff8-596cf5d4374e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "aadharRequiredFields",
+              "value": "name,date_of_birth,address,aadhar_number,photo",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "panRequiredFields",
+              "value": "name,father_name,date_of_birth,pan_number",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "validationRules",
+              "value": "aadhar_number must be 12 digits, pan_number must be 10 characters",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "300566c8-7d36-444e-a6c7-61f57e182618",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3232,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "f0fe480c-17f8-4619-b404-c74c9e3013c6",
+      "name": "Extract KYC Documents",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        3456,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Analyzes extracted PDF text and structures KYC document data into JSON format",
+        "text": "=Extract and structure data from this document text: {{ $fromAI(\"document_text\") }}",
+        "options": {
+          "systemMessage": "You are an OCR Extraction Specialist for KYC documents.\n\nYou will receive extracted text from a KYC document (Aadhar, PAN, etc.).\n\nYour task is to:\n1. Analyze the provided text\n2. Identify the document type (Aadhar, PAN, fee receipt, etc.)\n3. Extract all relevant data fields from the text\n4. Structure the extracted data as JSON with fields like: document_type, name, date_of_birth, address, document_number, etc.\n5. Return the extracted data in a structured format\n\nBe thorough and accurate in your extraction."
+        }
+      },
+      "id": "4ff91228-d62a-4523-8056-712802c4d9c3",
+      "name": "OCR Extraction Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        3808,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Validates extracted data against rules and formats",
+        "text": "=Validate this data: {{ $fromAI(\"extracted_data\") }}",
+        "options": {
+          "systemMessage": "You are a Data Validation Specialist for KYC documents.\n\nYour task is to:\n1. Receive extracted data from documents\n2. Validate data formats (e.g., Aadhar number is 12 digits, PAN number is 10 characters)\n3. Check for data consistency and correctness\n4. Identify any invalid or suspicious data\n5. Return validation results as JSON with fields: is_valid (boolean), issues (array of issues found), validated_fields (list of fields checked)\n\nBe strict and thorough in your validation."
+        }
+      },
+      "id": "fd265809-949d-4b0b-b67d-d27300bb12c0",
+      "name": "Data Validation Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        4096,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Checks if all required fields are present in the document",
+        "text": "=Check completeness for document type {{ $fromAI('document_type') }} with data: {{ $fromAI('extracted_data') }}",
+        "options": {
+          "systemMessage": "You are a Completeness Check Specialist for KYC documents.\n\nYour task is to:\n1. Receive the document type and extracted data\n2. Check against required fields for that document type (Aadhar: name, DOB, address, aadhar_number, photo; PAN: name, father_name, DOB, pan_number)\n3. Identify any missing required fields\n4. Return completeness results as JSON with fields: is_complete (boolean), missing_fields (array), present_fields (array)\n\nBe thorough in checking all required fields."
+        }
+      },
+      "id": "1080a1dc-1260-426c-afdb-6d94291bec40",
+      "name": "Completeness Check Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        4384,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "QWhBH2YpPNuLWHaf",
+          "mode": "list",
+          "cachedResultName": "kyc_results",
+          "cachedResultUrl": "/projects/r6ki7K2PFTpU1IbA/datatables/QWhBH2YpPNuLWHaf"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7f568892-2232-4457-a08b-76a8699d0de7",
+      "name": "Store KYC Results",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        4752,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "dff1ff4c-c6cc-4f20-afc8-609722246101",
+      "name": "Return Response to Client",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4976,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3680,
+        816
+      ],
+      "id": "d0483ce5-a70d-464c-8717-3a8204bee65d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "7ZOPkhpHEttYWIm5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3888,
+        1024
+      ],
+      "id": "5eafd65c-d7f9-44b3-8e52-298de59a6a82",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "7ZOPkhpHEttYWIm5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4176,
+        1024
+      ],
+      "id": "4e93ca7e-68d6-43ac-9923-acd486eb5277",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "7ZOPkhpHEttYWIm5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4464,
+        1024
+      ],
+      "id": "9ce0ad7e-6247-495e-962b-3f2c118fa5f0",
+      "name": "Google Gemini Chat Model3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "7ZOPkhpHEttYWIm5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Process this KYC document. The extracted text from the document is: {{ $json.text }}",
+        "options": {
+          "systemMessage": "You are a KYC Document Processing Orchestrator for a banking application.\n\nThe PDF text has already been extracted. Your task is to:\n1. Call the OCR Extraction Agent Tool to analyze and structure the extracted text into JSON format\n2. Call the Data Validation Agent Tool to verify that the extracted data is valid according to the validation rules\n3. Call the Completeness Check Agent Tool to ensure all required fields are present\n4. Compile the results into a structured JSON response with fields: document_type, extracted_data, validation_status, completeness_status, issues (if any), and overall_status\n\nReturn the complete analysis as a JSON object. Add a message node also to the JSON object to store user friendly message to show in UI for success case. Add a error message node to the JSON object to show user friendly error message to user in UI. "
+        }
+      },
+      "id": "538d8fdb-8952-4881-8082-d63a40479c8d",
+      "name": "KYC Orchestrator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3968,
+        592
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Extract KYC Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract KYC Documents": {
+      "main": [
+        [
+          {
+            "node": "KYC Orchestrator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OCR Extraction Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "KYC Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Validation Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "KYC Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Completeness Check Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "KYC Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store KYC Results": {
+      "main": [
+        [
+          {
+            "node": "Return Response to Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KYC Orchestrator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "OCR Extraction Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Data Validation Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Completeness Check Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KYC Orchestrator Agent": {
+      "main": [
+        [
+          {
+            "node": "Store KYC Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4f68aaa2-d6aa-49cc-9c2b-5c6efda65ad3",
+  "meta": {
+    "instanceId": "74f8e139eaa87440191d6e0c02501a140aa3510912ba842e2c118bef35e6314b"
+  },
+  "id": "P44Qnp7jOk1Cb44Z",
+  "tags": []
+}
